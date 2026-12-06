@@ -1,24 +1,21 @@
+import { useEffect, useMemo, useRef, useState } from "react"
+
 import { Ionicons } from "@expo/vector-icons"
-import Mapbox from "@rnmapbox/maps"
 import * as Location from "expo-location"
-import { useEffect, useRef, useState } from "react"
+
+import Mapbox from "@rnmapbox/maps"
 
 import type { Station } from "@/domain/entities/station"
+
+import { MarkerContainer } from "./VoltmapMap.styles"
+
+import chargingStationImage from "../assets/icons/charging-station.png"
+
 import theme from "@/theme"
-
-import { MarkerContainer, StationMarker } from "./VoltmapMap.styles"
-
-export type StationMapBounds = {
-  north: number
-  south: number
-  east: number
-  west: number
-}
 
 export type VoltmapMapProps = {
   centerCoordinate?: [number, number]
   stations?: Station[]
-  onRegionChange?: (bounds: StationMapBounds) => void
 }
 
 const mapboxAccessToken = process.env.EXPO_PUBLIC_MAPBOX_ACCESS_TOKEN
@@ -30,11 +27,44 @@ if (mapboxAccessToken) {
 export const VoltmapMap = ({
   centerCoordinate,
   stations = [],
-  onRegionChange,
 }: VoltmapMapProps) => {
   const cameraRef = useRef<any>(null)
 
   const [heading, setHeading] = useState(0)
+
+  const stationFeatures = useMemo(
+    () => ({
+      type: "FeatureCollection" as const,
+      features: stations.flatMap((station) => {
+        const latitude = station.AddressInfo?.Latitude
+        const longitude = station.AddressInfo?.Longitude
+
+        if (
+          latitude == null ||
+          longitude == null ||
+          !Number.isFinite(latitude) ||
+          !Number.isFinite(longitude)
+        ) {
+          return []
+        }
+
+        return [
+          {
+            type: "Feature" as const,
+            id: station.ID,
+            properties: {
+              stationId: station.ID,
+            },
+            geometry: {
+              type: "Point" as const,
+              coordinates: [longitude, latitude],
+            },
+          },
+        ]
+      }),
+    }),
+    [stations]
+  )
 
   useEffect(() => {
     let subscription: { remove: () => void } | undefined
@@ -77,24 +107,9 @@ export const VoltmapMap = ({
       styleURL={Mapbox.StyleURL.Street}
       scrollEnabled
       zoomEnabled
-      rotateEnabled
+      rotateEnabled={false}
       attributionEnabled
       logoEnabled
-      onMapIdle={(event) => {
-        const bounds = event.properties?.bounds
-
-        if (!bounds?.ne || !bounds?.sw) return
-
-        const [east, north] = bounds.ne
-        const [west, south] = bounds.sw
-
-        onRegionChange?.({
-          north,
-          south,
-          east,
-          west,
-        })
-      }}
     >
       <Mapbox.Camera
         ref={cameraRef}
@@ -102,24 +117,30 @@ export const VoltmapMap = ({
         zoomLevel={3.3}
       />
 
-      {stations.map((station) => {
-        const latitude = station.AddressInfo?.Latitude
-        const longitude = station.AddressInfo?.Longitude
+      <Mapbox.Images
+        images={{
+          "charging-station": chargingStationImage,
+        }}
+      />
 
-        if (latitude == null || longitude == null) return null
-
-        return (
-          <Mapbox.MarkerView
-            key={station.ID}
-            coordinate={[longitude, latitude]}
-            anchor={{ x: 0.5, y: 0.5 }}
-          >
-            <StationMarker>
-              <Ionicons name="flash" size={18} color="#FFFFFF" />
-            </StationMarker>
-          </Mapbox.MarkerView>
-        )
-      })}
+      <Mapbox.ShapeSource
+        id="stations-source"
+        shape={stationFeatures}
+        cluster
+        clusterRadius={50}
+        clusterMaxZoomLevel={20}
+      >
+        <Mapbox.SymbolLayer
+          id="stations-symbol-layer"
+          style={{
+            iconImage: "charging-station",
+            iconSize: 0.02,
+            iconAnchor: "center",
+            iconAllowOverlap: false,
+            iconIgnorePlacement: true,
+          }}
+        />
+      </Mapbox.ShapeSource>
 
       {centerCoordinate && (
         <Mapbox.MarkerView
@@ -127,17 +148,18 @@ export const VoltmapMap = ({
           anchor={{ x: 0.5, y: 0.5 }}
         >
           <MarkerContainer
-            style={{ transform: [{ rotate: `${heading}deg` }] }}
+            style={{
+              width: 44,
+              height: 44,
+              borderRadius: 22,
+              backgroundColor: "rgba(90, 90, 90, 0.65)",
+              transform: [{ rotate: `${heading}deg` }],
+            }}
           >
             <Ionicons
               name="navigate"
-              size={28}
-              color={theme.colors.secondary}
-              style={{
-                textShadowColor: "rgba(19, 147, 115, 0.8)",
-                textShadowOffset: { width: 0, height: 0 },
-                textShadowRadius: 12,
-              }}
+              size={24}
+              color={theme.colors.text}
             />
           </MarkerContainer>
         </Mapbox.MarkerView>
