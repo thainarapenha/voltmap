@@ -1,8 +1,10 @@
 import { Ionicons } from "@expo/vector-icons"
-import { StatusBar } from "react-native"
+import * as Location from "expo-location"
+import { useState } from "react"
+import { Alert, StatusBar } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 
-import { VoltraMap } from "@/components/VoltraMap"
+import { VoltmapMap } from "@/components/VoltmapMap"
 
 import {
   Container,
@@ -12,31 +14,66 @@ import {
 
 import theme from "@/theme"
 
-export type HomePresenterScreenProps = {
-  onLocateMePress?: () => void
-}
-
-export const HomePresenterScreen = ({
-  onLocateMePress,
-}: HomePresenterScreenProps) => {
+export const HomePresenterScreen = () => {
   const insets = useSafeAreaInsets()
+
+  const [centerCoordinate, setCenterCoordinate] = useState<
+    [number, number] | undefined
+  >()
+
+  const handleLocateMe = async () => {
+    try {
+      const { status } = await Location.requestForegroundPermissionsAsync()
+
+      if (status !== "granted") {
+        Alert.alert(
+          "Permissão necessária",
+          "Permita o acesso à localização para centralizar o mapa na sua posição."
+        )
+        return
+      }
+
+      const lastPosition = await Location.getLastKnownPositionAsync()
+
+      if (lastPosition) {
+        setCenterCoordinate([
+          lastPosition.coords.longitude,
+          lastPosition.coords.latitude,
+        ])
+      }
+
+      const currentPosition = await Location.getCurrentPositionAsync({
+        accuracy: Location.Accuracy.Balanced,
+      })
+
+      setCenterCoordinate([
+        currentPosition.coords.longitude,
+        currentPosition.coords.latitude,
+      ])
+    } catch {
+      Alert.alert(
+        "Erro de localização",
+        "Não foi possível obter sua localização. Verifique se o GPS está ativado e tente novamente."
+      )
+    }
+  }
 
   return (
     <Container>
       <StatusBar barStyle="light-content" />
 
       <MapContainer>
-        <VoltraMap />
+        <VoltmapMap centerCoordinate={centerCoordinate} />
       </MapContainer>
 
       <LocateButton
         activeOpacity={0.8}
-        onPress={onLocateMePress}
+        onPress={handleLocateMe}
         accessibilityRole="button"
         accessibilityLabel="Centralizar na minha localização"
-        style={{ bottom: insets.bottom + 12 }}
+        style={{ bottom: insets.bottom + 164 }}
       >
-        <Ionicons name="navigate" size={22} color={theme.colors.text} />
+        <Ionicons name="locate" size={22} color={theme.colors.text} />
       </LocateButton>
     </Container>
   )

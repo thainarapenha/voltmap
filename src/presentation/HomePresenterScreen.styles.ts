@@ -20,6 +20,12 @@ export const LocateButton = styled.TouchableOpacity`
   align-items: center;
   justify-content: center;
   border-radius: 16px;
-  background-color: ${theme.colors.surface};
-  elevation: 6;
+  background-color: rgba(65, 64, 67, 0.72);
+  border-width: 1px;
+  border-color: rgba(232, 244, 242, 0.25);
+  shadow-color: #101010;
+  shadow-offset: 0px 4px;
+  shadow-opacity: 0.18;
+  shadow-radius: 12px;
+  elevation: 12;
 `
