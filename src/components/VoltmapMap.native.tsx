@@ -2,13 +2,23 @@ import { Ionicons } from "@expo/vector-icons"
 import Mapbox from "@rnmapbox/maps"
 import * as Location from "expo-location"
 import { useEffect, useRef, useState } from "react"
-import { StyleSheet } from "react-native"
 
+import type { Station } from "@/domain/entities/station"
 import theme from "@/theme"
-import { MarkerContainer } from "./VoltmapMap.styles"
+
+import { MarkerContainer, StationMarker } from "./VoltmapMap.styles"
+
+export type StationMapBounds = {
+  north: number
+  south: number
+  east: number
+  west: number
+}
 
 export type VoltmapMapProps = {
   centerCoordinate?: [number, number]
+  stations?: Station[]
+  onRegionChange?: (bounds: StationMapBounds) => void
 }
 
 const mapboxAccessToken = process.env.EXPO_PUBLIC_MAPBOX_ACCESS_TOKEN
@@ -17,8 +27,13 @@ if (mapboxAccessToken) {
   Mapbox.setAccessToken(mapboxAccessToken)
 }
 
-export const VoltmapMap = ({ centerCoordinate }: VoltmapMapProps) => {
+export const VoltmapMap = ({
+  centerCoordinate,
+  stations = [],
+  onRegionChange,
+}: VoltmapMapProps) => {
   const cameraRef = useRef<any>(null)
+
   const [heading, setHeading] = useState(0)
 
   useEffect(() => {
@@ -58,19 +73,53 @@ export const VoltmapMap = ({ centerCoordinate }: VoltmapMapProps) => {
 
   return (
     <Mapbox.MapView
-      style={styles.map}
+      style={{ flex: 1 }}
       styleURL={Mapbox.StyleURL.Street}
       scrollEnabled
       zoomEnabled
       rotateEnabled
       attributionEnabled
       logoEnabled
+      onMapIdle={(event) => {
+        const bounds = event.properties?.bounds
+
+        if (!bounds?.ne || !bounds?.sw) return
+
+        const [east, north] = bounds.ne
+        const [west, south] = bounds.sw
+
+        onRegionChange?.({
+          north,
+          south,
+          east,
+          west,
+        })
+      }}
     >
       <Mapbox.Camera
         ref={cameraRef}
         centerCoordinate={[-51.9253, -14.235]}
         zoomLevel={3.3}
       />
+
+      {stations.map((station) => {
+        const latitude = station.AddressInfo?.Latitude
+        const longitude = station.AddressInfo?.Longitude
+
+        if (latitude == null || longitude == null) return null
+
+        return (
+          <Mapbox.MarkerView
+            key={station.ID}
+            coordinate={[longitude, latitude]}
+            anchor={{ x: 0.5, y: 0.5 }}
+          >
+            <StationMarker>
+              <Ionicons name="flash" size={18} color="#FFFFFF" />
+            </StationMarker>
+          </Mapbox.MarkerView>
+        )
+      })}
 
       {centerCoordinate && (
         <Mapbox.MarkerView
@@ -96,9 +145,3 @@ export const VoltmapMap = ({ centerCoordinate }: VoltmapMapProps) => {
     </Mapbox.MapView>
   )
 }
-
-const styles = StyleSheet.create({
-  map: {
-    flex: 1,
-  },
-})

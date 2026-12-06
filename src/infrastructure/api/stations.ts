@@ -1,31 +1,34 @@
-import { api } from '@/infrastructure/api/client';
-import type { Station } from '@/domain/entities/station';
+import type { Station } from "@/domain/entities/station"
+import { api } from "@/infrastructure/api/client"
 
 export interface StationSearchParams {
-  latitude?: number;
-  longitude?: number;
-  distance?: number;
-  distanceunit?: 'KM' | 'Miles';
-  countrycode?: string;
-  maxresults?: number;
-  connectiontypeid?: number;
-  levelid?: number;
-  operatorid?: number;
-  statustypeid?: number;
-  usagetypeid?: number;
+  latitude?: number
+  longitude?: number
+  boundingbox?: string
+  distance?: number
+  distanceunit?: "KM" | "Miles"
+  countrycode?: string
+  maxresults?: number
+  connectiontypeid?: number
+  levelid?: number
+  operatorid?: number
+  statustypeid?: number
+  usagetypeid?: number
 }
 
-export async function getStations(
-  params: StationSearchParams = {}
-): Promise<Station[]> {
-  const response = await api.get<Station[]>('/poi/', {
+export const getStations = async (
+  params: StationSearchParams = {},
+  signal?: AbortSignal
+): Promise<Station[]> => {
+  const response = await api.get("/poi/", {
     params: {
-      output: 'json',
+      output: "json",
       verbose: false,
-      maxresults: 50,
+      maxresults: 500,
       ...params,
     },
-  });
+    signal,
+  })
 
-  return response.data;
+  return response.data
 }
