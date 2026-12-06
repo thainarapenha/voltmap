@@ -2,6 +2,8 @@ import { Ionicons } from "@expo/vector-icons"
 import { StatusBar } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 
+import { VoltraMap } from "@/components/VoltraMap"
+
 import {
   Container,
   LocateButton,
@@ -11,12 +13,10 @@ import {
 import theme from "@/theme"
 
 export type HomePresenterScreenProps = {
-  mapSlot?: React.ReactNode
   onLocateMePress?: () => void
 }
 
 export const HomePresenterScreen = ({
-  mapSlot,
   onLocateMePress,
 }: HomePresenterScreenProps) => {
   const insets = useSafeAreaInsets()
@@ -25,7 +25,9 @@ export const HomePresenterScreen = ({
     <Container>
       <StatusBar barStyle="light-content" />
 
-      <MapContainer>{mapSlot}</MapContainer>
+      <MapContainer>
+        <VoltraMap />
+      </MapContainer>
 
       <LocateButton
         activeOpacity={0.8}
