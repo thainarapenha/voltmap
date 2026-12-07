@@ -1,3 +1,4 @@
+import { useNavigation } from "expo-router"
 import { useEffect, useRef, useState } from "react"
 import { Alert, StatusBar } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
@@ -5,6 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { Ionicons } from "@expo/vector-icons"
 import * as Location from "expo-location"
 
+import { StationBottomSheet } from "@/components/StationBottomSheet"
 import { VoltmapMap } from "@/components/VoltmapMap"
 
 import type { Station } from "@/domain/entities/station"
@@ -43,6 +45,7 @@ const mergeStations = (
 
 export const HomePresenterScreen = () => {
   const insets = useSafeAreaInsets()
+  const navigation = useNavigation<any>()
 
   const requestId = useRef(0)
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -54,6 +57,12 @@ export const HomePresenterScreen = () => {
     [number, number] | undefined
   >()
   const [stations, setStations] = useState<Station[]>([])
+  const [selectedStation, setSelectedStation] = useState<Station | null>(null)
+  const [sheetExpanded, setSheetExpanded] = useState(false)
+
+  useEffect(() => {
+    navigation.setParams({ stationSheetOpen: selectedStation !== null })
+  }, [navigation, selectedStation])
 
   const handleLocateMe = async () => {
     try {
@@ -98,8 +107,7 @@ export const HomePresenterScreen = () => {
     const east = Number(bounds.east.toFixed(4))
     const west = Number(bounds.west.toFixed(4))
 
-    const boundingbox =
-      `(${north},${west}),(${south},${east})`
+    const boundingbox = `(${north},${west}),(${south},${east})`
 
     if (
       boundingbox === lastRequestedBounds.current ||
@@ -154,6 +162,19 @@ export const HomePresenterScreen = () => {
     }, 500)
   }
 
+  const handleStationPress = (stationId: number) => {
+    const station = stations.find((item) => item.ID === stationId)
+
+    if (station) {
+      setSelectedStation(station)
+    }
+  }
+
+  const handleSheetClose = () => {
+    setSelectedStation(null)
+    setSheetExpanded(false)
+  }
+
   useEffect(() => {
     handleLocateMe()
   }, [])
@@ -178,6 +199,9 @@ export const HomePresenterScreen = () => {
         <VoltmapMap
           centerCoordinate={centerCoordinate}
           stations={stations}
+          selectedStationId={selectedStation?.ID ?? null}
+          sheetExpanded={sheetExpanded}
+          onStationPress={handleStationPress}
           onRegionChange={handleRegionChange}
         />
       </MapContainer>
@@ -195,6 +219,14 @@ export const HomePresenterScreen = () => {
           color={Palette.surface}
         />
       </LocateButton>
+
+      {selectedStation && (
+        <StationBottomSheet
+          station={selectedStation}
+          onClose={handleSheetClose}
+          onExpandChange={setSheetExpanded}
+        />
+      )}
     </Container>
   )
 }
