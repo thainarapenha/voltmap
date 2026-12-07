@@ -6,16 +6,24 @@ import * as Location from "expo-location"
 import Mapbox from "@rnmapbox/maps"
 
 import type { Station } from "@/domain/entities/station"
+import { Palette } from "@/theme"
 
 import { MarkerContainer } from "./VoltmapMap.styles"
 
 import chargingStationImage from "../assets/icons/charging-station.png"
 
-import theme from "@/theme"
+type MapBounds = {
+  north: number
+  south: number
+  east: number
+  west: number
+}
 
 export type VoltmapMapProps = {
   centerCoordinate?: [number, number]
   stations?: Station[]
+  onStationPress?: (stationId: number) => void
+  onRegionChange?: (bounds: MapBounds) => void
 }
 
 const mapboxAccessToken = process.env.EXPO_PUBLIC_MAPBOX_ACCESS_TOKEN
@@ -27,7 +35,10 @@ if (mapboxAccessToken) {
 export const VoltmapMap = ({
   centerCoordinate,
   stations = [],
+  onStationPress,
+  onRegionChange,
 }: VoltmapMapProps) => {
+  const mapRef = useRef<Mapbox.MapView>(null)
   const cameraRef = useRef<any>(null)
 
   const [heading, setHeading] = useState(0)
@@ -101,8 +112,39 @@ export const VoltmapMap = ({
     })
   }, [centerCoordinate])
 
+  const handleMapIdle = async () => {
+    if (!onRegionChange || !mapRef.current) return
+
+    try {
+      const bounds = await mapRef.current.getVisibleBounds()
+
+      if (!bounds || bounds.length < 2) return
+
+      const [northEast, southWest] = bounds
+
+      onRegionChange({
+        north: northEast[1],
+        east: northEast[0],
+        south: southWest[1],
+        west: southWest[0],
+      })
+    } catch (error) {
+      console.error("Failed to get map bounds:", error)
+    }
+  }
+
+  const handleStationPress = (event: any) => {
+    const feature = event.features?.[0]
+    const stationId = Number(feature?.properties?.stationId)
+
+    if (Number.isFinite(stationId)) {
+      onStationPress?.(stationId)
+    }
+  }
+
   return (
     <Mapbox.MapView
+      ref={mapRef}
       style={{ flex: 1 }}
       styleURL={Mapbox.StyleURL.Street}
       scrollEnabled
@@ -110,6 +152,7 @@ export const VoltmapMap = ({
       rotateEnabled={false}
       attributionEnabled
       logoEnabled
+      onMapIdle={handleMapIdle}
     >
       <Mapbox.Camera
         ref={cameraRef}
@@ -128,7 +171,8 @@ export const VoltmapMap = ({
         shape={stationFeatures}
         cluster
         clusterRadius={50}
-        clusterMaxZoomLevel={20}
+        clusterMaxZoomLevel={17}
+        onPress={handleStationPress}
       >
         <Mapbox.SymbolLayer
           id="stations-symbol-layer"
@@ -152,14 +196,14 @@ export const VoltmapMap = ({
               width: 44,
               height: 44,
               borderRadius: 22,
-              backgroundColor: "rgba(90, 90, 90, 0.65)",
+              backgroundColor: "rgba(16, 16, 16, 0.65)",
               transform: [{ rotate: `${heading}deg` }],
             }}
           >
             <Ionicons
               name="navigate"
               size={24}
-              color={theme.colors.text}
+              color={Palette.surface}
             />
           </MarkerContainer>
         </Mapbox.MarkerView>
