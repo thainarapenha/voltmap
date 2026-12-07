@@ -29,3 +29,6 @@ export const LocateButton = styled.TouchableOpacity`
   shadow-radius: 12px;
   elevation: 12;
 `
+
+export const SearchButton = styled(LocateButton)``
+export const SaveButton = styled(LocateButton)``

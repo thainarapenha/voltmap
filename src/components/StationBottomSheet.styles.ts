@@ -1,4 +1,3 @@
-
 import styled from "styled-components/native"
 
 import theme from "@/theme"
@@ -56,6 +55,12 @@ export const HeaderTitle = styled.Text`
   color: ${theme.colors.text};
   font-size: 20px;
   font-weight: 700;
+`
+
+export const HeaderActions = styled.View`
+  flex-direction: row;
+  align-items: center;
+  gap: 16px;
 `
 
 export const CloseButton = styled.TouchableOpacity`

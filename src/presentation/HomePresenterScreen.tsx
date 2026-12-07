@@ -17,9 +17,19 @@ import {
   Container,
   LocateButton,
   MapContainer,
+  SaveButton,
+  SearchButton,
 } from "./HomePresenterScreen.styles"
 
 import { Palette } from "@/theme"
+
+import { useRouter } from "expo-router"
+
+import { getFavorites } from "@/infrastructure/storage/favoritesStorage"
+
+type HomePresenterScreenProps = {
+  favoriteStationId?: string
+}
 
 type MapBounds = {
   north: number
@@ -43,7 +53,11 @@ const mergeStations = (
   return Array.from(stationsById.values())
 }
 
-export const HomePresenterScreen = () => {
+export const HomePresenterScreen = ({
+  favoriteStationId,
+}: HomePresenterScreenProps) => {
+  const router = useRouter()
+
   const insets = useSafeAreaInsets()
   const navigation = useNavigation<any>()
 
@@ -191,6 +205,55 @@ export const HomePresenterScreen = () => {
     }
   }, [])
 
+  useEffect(() => {
+    if (!favoriteStationId) return
+
+    let active = true
+
+    const openFavoriteStation = async () => {
+      try {
+        const favorites = await getFavorites()
+
+        if (!active) return
+
+        const station = favorites.find(
+          (item) => item.ID === Number(favoriteStationId)
+        )
+
+        if (!station) {
+          Alert.alert(
+            "Estação não encontrada",
+            "Não foi possível localizar essa estação nos seus favoritos."
+          )
+          return
+        }
+
+        setStations((currentStations) =>
+          mergeStations(currentStations, [station])
+        )
+
+        setSelectedStation(station)
+      } catch {
+        if (active) {
+          Alert.alert(
+            "Erro",
+            "Não foi possível abrir a estação selecionada."
+          )
+        }
+      } finally {
+        if (active) {
+          router.setParams({ favoriteStationId: undefined })
+        }
+      }
+    }
+
+    openFavoriteStation()
+
+    return () => {
+      active = false
+    }
+  }, [favoriteStationId, router])
+
   return (
     <Container>
       <StatusBar barStyle="light-content" />
@@ -206,18 +269,34 @@ export const HomePresenterScreen = () => {
         />
       </MapContainer>
 
+      <SearchButton
+        activeOpacity={0.8}
+        onPress={() => {}}
+        accessibilityRole="button"
+        accessibilityLabel="Pesquisar estações"
+        style={{ top: insets.top + 66 }}
+      >
+        <Ionicons name="search" size={22} color={Palette.surface} />
+      </SearchButton>
+
+      <SaveButton
+        activeOpacity={0.8}
+        onPress={() => router.navigate("/(tabs)/favorites")}
+        accessibilityRole="button"
+        accessibilityLabel="Abrir favoritos"
+        style={{ top: insets.top + 128 }}
+      >
+        <Ionicons name="bookmark-outline" size={22} color={Palette.surface} />
+      </SaveButton>
+
       <LocateButton
         activeOpacity={0.8}
         onPress={handleLocateMe}
         accessibilityRole="button"
         accessibilityLabel="Centralizar na minha localização"
-        style={{ bottom: insets.bottom + 164 }}
+        style={{ bottom: insets.bottom + 82 }}
       >
-        <Ionicons
-          name="locate"
-          size={22}
-          color={Palette.surface}
-        />
+        <Ionicons name="locate" size={22} color={Palette.surface} />
       </LocateButton>
 
       {selectedStation && (
