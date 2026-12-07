@@ -1,32 +1,88 @@
-import { NativeTabs } from 'expo-router/native-tabs';
-import { useColorScheme } from 'react-native';
+import { Ionicons } from "@expo/vector-icons"
+import { Tabs } from "expo-router"
+import { useState } from "react"
+import { useSafeAreaInsets } from "react-native-safe-area-context"
 
-import { Colors } from '@/constants/theme';
+import {
+  ActionButton,
+  ActionsRow,
+  MenuContainer,
+  Panel,
+  SearchContainer,
+  SearchIcon,
+  SearchInput,
+} from "./appTabs.styles"
 
-export default function AppTabs() {
-  const scheme = useColorScheme();
-  const colors = Colors[scheme === 'dark' ? 'dark' : 'light'];
+function AppTabBar({ navigation }: any) {
+  const insets = useSafeAreaInsets()
+  const [searchValue, setSearchValue] = useState("")
 
   return (
-    <NativeTabs
-      backgroundColor={colors.background}
-      indicatorColor={colors.backgroundElement}
-      labelStyle={{ selected: { color: colors.text } }}>
-      <NativeTabs.Trigger name="index">
-        <NativeTabs.Trigger.Label>Home</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon
-          src={require('@/assets/images/tabIcons/home.png')}
-          renderingMode="template"
-        />
-      </NativeTabs.Trigger>
+    <MenuContainer $bottomInset={insets.bottom}>
+      <Panel>
+        <SearchContainer>
+          <SearchIcon>
+            <Ionicons name="search-outline" size={22} color="#E8F4F2" />
+          </SearchIcon>
 
-      <NativeTabs.Trigger name="explore">
-        <NativeTabs.Trigger.Label>Explore</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon
-          src={require('@/assets/images/tabIcons/explore.png')}
-          renderingMode="template"
-        />
-      </NativeTabs.Trigger>
-    </NativeTabs>
-  );
+          <SearchInput
+            value={searchValue}
+            onChangeText={setSearchValue}
+            placeholder="Buscar estação de recarga"
+            placeholderTextColor="rgba(232, 244, 242, 0.55)"
+            returnKeyType="search"
+            selectionColor="#139373"
+            autoCorrect={false}
+          />
+        </SearchContainer>
+
+        <ActionsRow>
+          <ActionButton
+            activeOpacity={0.8}
+            accessibilityRole="button"
+            accessibilityLabel="Filtros"
+          >
+            <Ionicons name="options-outline" size={23} color="#E8F4F2" />
+          </ActionButton>
+
+          <ActionButton
+            activeOpacity={0.8}
+            onPress={() => navigation.navigate("favorites")}
+            accessibilityRole="button"
+            accessibilityLabel="Favoritos"
+          >
+            <Ionicons name="bookmark-outline" size={22} color="#E8F4F2" />
+          </ActionButton>
+
+          <ActionButton
+            activeOpacity={0.8}
+            onPress={() => navigation.navigate("profile")}
+            accessibilityRole="button"
+            accessibilityLabel="Perfil"
+          >
+            <Ionicons
+              name="person-circle-outline"
+              size={25}
+              color="#E8F4F2"
+            />
+          </ActionButton>
+        </ActionsRow>
+      </Panel>
+    </MenuContainer>
+  )
+}
+
+export default function AppTabs() {
+  return (
+    <Tabs
+      screenOptions={{
+        headerShown: false,
+      }}
+      tabBar={(props) => <AppTabBar {...props} />}
+    >
+      <Tabs.Screen name="index" />
+      <Tabs.Screen name="favorites" />
+      <Tabs.Screen name="profile" />
+    </Tabs>
+  )
 }
