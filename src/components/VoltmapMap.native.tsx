@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react"
+import { useWindowDimensions } from "react-native"
+import { useSafeAreaInsets } from "react-native-safe-area-context"
 
 import { Ionicons } from "@expo/vector-icons"
 import * as Location from "expo-location"
@@ -10,6 +12,7 @@ import { Palette } from "@/theme"
 
 import { MarkerContainer } from "./VoltmapMap.styles"
 
+import chargingStationSelectedImage from "../assets/icons/charging-station-selected.png"
 import chargingStationImage from "../assets/icons/charging-station.png"
 
 type MapBounds = {
@@ -22,9 +25,13 @@ type MapBounds = {
 export type VoltmapMapProps = {
   centerCoordinate?: [number, number]
   stations?: Station[]
+  selectedStationId?: number | null
+  sheetExpanded?: boolean
   onStationPress?: (stationId: number) => void
   onRegionChange?: (bounds: MapBounds) => void
 }
+
+const COLLAPSED_VISIBLE_HEIGHT = 180
 
 const mapboxAccessToken = process.env.EXPO_PUBLIC_MAPBOX_ACCESS_TOKEN
 
@@ -35,13 +42,39 @@ if (mapboxAccessToken) {
 export const VoltmapMap = ({
   centerCoordinate,
   stations = [],
+  selectedStationId,
+  sheetExpanded = false,
   onStationPress,
   onRegionChange,
 }: VoltmapMapProps) => {
   const mapRef = useRef<Mapbox.MapView>(null)
   const cameraRef = useRef<any>(null)
+  const shapeSourceRef = useRef<Mapbox.ShapeSource>(null)
+
+  const stationsRef = useRef(stations)
+  stationsRef.current = stations
+
+  const { height } = useWindowDimensions()
+  const insets = useSafeAreaInsets()
 
   const [heading, setHeading] = useState(0)
+
+  const sheetHeight = Math.max(
+    Math.min(height - insets.top, height * (2 / 3)),
+    1
+  )
+
+  const cameraPadding = useMemo(
+    () => ({
+      paddingTop: 0,
+      paddingLeft: 0,
+      paddingRight: 0,
+      paddingBottom: sheetExpanded
+        ? sheetHeight
+        : COLLAPSED_VISIBLE_HEIGHT,
+    }),
+    [sheetExpanded, sheetHeight]
+  )
 
   const stationFeatures = useMemo(
     () => ({
@@ -112,6 +145,46 @@ export const VoltmapMap = ({
     })
   }, [centerCoordinate])
 
+  useEffect(() => {
+    if (selectedStationId == null) {
+      cameraRef.current?.setCamera({
+        padding: {
+          paddingTop: 0,
+          paddingLeft: 0,
+          paddingRight: 0,
+          paddingBottom: 0,
+        },
+        animationMode: "easeTo",
+        animationDuration: 250,
+      })
+
+      return
+    }
+
+    const selectedStation = stationsRef.current.find(
+      (station) => station.ID === selectedStationId
+    )
+
+    const latitude = selectedStation?.AddressInfo?.Latitude
+    const longitude = selectedStation?.AddressInfo?.Longitude
+
+    if (
+      latitude == null ||
+      longitude == null ||
+      !Number.isFinite(latitude) ||
+      !Number.isFinite(longitude)
+    ) {
+      return
+    }
+
+    cameraRef.current?.setCamera({
+      centerCoordinate: [longitude, latitude],
+      padding: cameraPadding,
+      animationMode: "easeTo",
+      animationDuration: 500,
+    })
+  }, [selectedStationId, cameraPadding])
+
   const handleMapIdle = async () => {
     if (!onRegionChange || !mapRef.current) return
 
@@ -133,9 +206,39 @@ export const VoltmapMap = ({
     }
   }
 
-  const handleStationPress = (event: any) => {
+  const handleStationPress = async (event: any) => {
     const feature = event.features?.[0]
-    const stationId = Number(feature?.properties?.stationId)
+
+    if (!feature) return
+
+    if (feature.properties?.cluster === true) {
+      try {
+        const expansionZoom =
+          await shapeSourceRef.current?.getClusterExpansionZoom(feature)
+
+        const coordinates = feature.geometry?.coordinates
+
+        if (
+          typeof expansionZoom === "number" &&
+          Array.isArray(coordinates) &&
+          coordinates.length >= 2
+        ) {
+          cameraRef.current?.setCamera({
+            centerCoordinate: coordinates,
+            zoomLevel: expansionZoom,
+            padding: cameraPadding,
+            animationMode: "easeTo",
+            animationDuration: 500,
+          })
+        }
+      } catch (error) {
+        console.error("Failed to expand station cluster:", error)
+      }
+
+      return
+    }
+
+    const stationId = Number(feature.properties?.stationId)
 
     if (Number.isFinite(stationId)) {
       onStationPress?.(stationId)
@@ -163,10 +266,12 @@ export const VoltmapMap = ({
       <Mapbox.Images
         images={{
           "charging-station": chargingStationImage,
+          "charging-station-selected": chargingStationSelectedImage,
         }}
       />
 
       <Mapbox.ShapeSource
+        ref={shapeSourceRef}
         id="stations-source"
         shape={stationFeatures}
         cluster
@@ -177,7 +282,16 @@ export const VoltmapMap = ({
         <Mapbox.SymbolLayer
           id="stations-symbol-layer"
           style={{
-            iconImage: "charging-station",
+            iconImage: [
+              "case",
+              [
+                "==",
+                ["get", "stationId"],
+                selectedStationId ?? -1,
+              ],
+              "charging-station-selected",
+              "charging-station",
+            ],
             iconSize: 0.02,
             iconAnchor: "center",
             iconAllowOverlap: false,

@@ -13,9 +13,13 @@ import {
   SearchInput,
 } from "./appTabs.styles"
 
-function AppTabBar({ navigation }: any) {
+function AppTabBar({ navigation, state }: any) {
   const insets = useSafeAreaInsets()
   const [searchValue, setSearchValue] = useState("")
+
+  if (state.routes[state.index]?.params?.stationSheetOpen) {
+    return null
+  }
 
   return (
     <MenuContainer $bottomInset={insets.bottom}>
