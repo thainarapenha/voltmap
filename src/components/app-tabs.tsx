@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons"
-import { Tabs } from "expo-router"
+import { Tabs, useRouter } from "expo-router"
 import { useState } from "react"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 
@@ -13,11 +13,17 @@ import {
   SearchInput,
 } from "./appTabs.styles"
 
-function AppTabBar({ navigation, state }: any) {
+function AppTabBar({ state }: any) {
   const insets = useSafeAreaInsets()
+  const router = useRouter()
   const [searchValue, setSearchValue] = useState("")
 
-  if (state.routes[state.index]?.params?.stationSheetOpen) {
+  const currentRoute = state.routes[state.index]
+
+  if (
+    currentRoute?.params?.stationSheetOpen ||
+    currentRoute?.name === "favorites"
+  ) {
     return null
   }
 
@@ -51,7 +57,7 @@ function AppTabBar({ navigation, state }: any) {
 
           <ActionButton
             activeOpacity={0.8}
-            onPress={() => navigation.navigate("favorites")}
+            onPress={() => router.navigate("/(tabs)/favorites")}
             accessibilityRole="button"
             accessibilityLabel="Favoritos"
           >

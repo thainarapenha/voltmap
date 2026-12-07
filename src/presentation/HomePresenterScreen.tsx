@@ -21,6 +21,14 @@ import {
 
 import { Palette } from "@/theme"
 
+import { useRouter } from "expo-router"
+
+import { getFavorites } from "@/infrastructure/storage/favoritesStorage"
+
+type HomePresenterScreenProps = {
+  favoriteStationId?: string
+}
+
 type MapBounds = {
   north: number
   south: number
@@ -43,7 +51,11 @@ const mergeStations = (
   return Array.from(stationsById.values())
 }
 
-export const HomePresenterScreen = () => {
+export const HomePresenterScreen = ({
+  favoriteStationId,
+}: HomePresenterScreenProps) => {
+  const router = useRouter()
+
   const insets = useSafeAreaInsets()
   const navigation = useNavigation<any>()
 
@@ -190,6 +202,55 @@ export const HomePresenterScreen = () => {
       abortControllerRef.current?.abort()
     }
   }, [])
+
+  useEffect(() => {
+    if (!favoriteStationId) return
+
+    let active = true
+
+    const openFavoriteStation = async () => {
+      try {
+        const favorites = await getFavorites()
+
+        if (!active) return
+
+        const station = favorites.find(
+          (item) => item.ID === Number(favoriteStationId)
+        )
+
+        if (!station) {
+          Alert.alert(
+            "Estação não encontrada",
+            "Não foi possível localizar essa estação nos seus favoritos."
+          )
+          return
+        }
+
+        setStations((currentStations) =>
+          mergeStations(currentStations, [station])
+        )
+
+        setSelectedStation(station)
+      } catch {
+        if (active) {
+          Alert.alert(
+            "Erro",
+            "Não foi possível abrir a estação selecionada."
+          )
+        }
+      } finally {
+        if (active) {
+          router.setParams({ favoriteStationId: undefined })
+        }
+      }
+    }
+
+    openFavoriteStation()
+
+    return () => {
+      active = false
+    }
+  }, [favoriteStationId, router])
 
   return (
     <Container>
