@@ -1,6 +1,5 @@
-import { Ionicons } from "@expo/vector-icons"
-import { useEffect } from "react"
-import { useWindowDimensions } from "react-native"
+import { useEffect, useState } from "react"
+import { Alert, Pressable, useWindowDimensions } from "react-native"
 import { Gesture, GestureDetector } from "react-native-gesture-handler"
 import Animated, {
   runOnJS,
@@ -10,7 +9,15 @@ import Animated, {
 } from "react-native-reanimated"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 
+import { Ionicons } from "@expo/vector-icons"
+
 import type { Station, StationConnection } from "@/domain/entities/station"
+
+import {
+  addFavorite,
+  isFavorite,
+  removeFavorite,
+} from "@/infrastructure/storage/favoritesStorage"
 
 import theme from "@/theme"
 
@@ -23,6 +30,7 @@ import {
   DetailRow,
   DetailValue,
   Handle,
+  HeaderActions,
   HeaderDivider,
   HeaderRow,
   HeaderTitle,
@@ -32,7 +40,7 @@ import {
   SheetHeader,
   StatusBadge,
   StatusDot,
-  StatusText,
+  StatusText
 } from "./StationBottomSheet.styles"
 
 type StationBottomSheetProps = {
@@ -80,6 +88,9 @@ export const StationBottomSheet = ({
   const insets = useSafeAreaInsets()
   const { height } = useWindowDimensions()
 
+  const [favorite, setFavorite] = useState(false)
+  const [favoriteLoading, setFavoriteLoading] = useState(false)
+
   const sheetHeight = Math.max(
     Math.min(height - insets.top, height * (2 / 3)),
     1
@@ -99,6 +110,49 @@ export const StationBottomSheet = ({
     })
     startPosition.value = collapsedPosition
   }, [collapsedPosition, translateY, startPosition])
+
+  useEffect(() => {
+    let active = true
+
+    setFavorite(false)
+
+    const loadFavorite = async () => {
+      const result = await isFavorite(station.ID)
+
+      if (active) {
+        setFavorite(result)
+      }
+    }
+
+    loadFavorite()
+
+    return () => {
+      active = false
+    }
+  }, [station.ID])
+
+  const handleToggleFavorite = async () => {
+    if (favoriteLoading) return
+
+    setFavoriteLoading(true)
+
+    try {
+      if (favorite) {
+        await removeFavorite(station.ID)
+        setFavorite(false)
+      } else {
+        await addFavorite(station)
+        setFavorite(true)
+      }
+    } catch {
+      Alert.alert(
+        "Erro",
+        "Não foi possível atualizar seus favoritos. Tente novamente."
+      )
+    } finally {
+      setFavoriteLoading(false)
+    }
+  }
 
   const panGesture = Gesture.Pan()
     .onBegin(() => {
@@ -172,17 +226,38 @@ export const StationBottomSheet = ({
                 {station.AddressInfo?.Title ?? "Estação de recarga"}
               </HeaderTitle>
 
-              <CloseButton
-                onPress={close}
-                accessibilityRole="button"
-                accessibilityLabel="Fechar detalhes"
-              >
-                <Ionicons
-                  name="close"
-                  size={22}
-                  color={theme.colors.text}
-                />
-              </CloseButton>
+                <HeaderActions>
+                  <Pressable
+                    onPress={handleToggleFavorite}
+                    disabled={favoriteLoading}
+                    accessibilityRole="button"
+                    accessibilityLabel={
+                      favorite ? "Remover dos salvos" : "Salvar estação"
+                    }
+                    accessibilityState={{
+                      selected: favorite,
+                      disabled: favoriteLoading,
+                    }}
+                  >
+                    <Ionicons
+                      name={favorite ? "bookmark" : "bookmark-outline"}
+                      size={22}
+                      color={theme.colors.text}
+                    />
+                  </Pressable>
+
+                  <CloseButton
+                    onPress={close}
+                    accessibilityRole="button"
+                    accessibilityLabel="Fechar detalhes"
+                  >
+                    <Ionicons
+                      name="close"
+                      size={22}
+                      color={theme.colors.text}
+                    />
+                  </CloseButton>
+                </HeaderActions>
             </HeaderRow>
 
             <HeaderDivider />
