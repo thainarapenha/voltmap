@@ -1,6 +1,15 @@
-import { Ionicons } from "@expo/vector-icons"
-import { StatusBar } from "react-native"
+import { useEffect, useRef, useState } from "react"
+import { Alert, StatusBar } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
+
+import { Ionicons } from "@expo/vector-icons"
+import * as Location from "expo-location"
+
+import { VoltmapMap } from "@/components/VoltmapMap"
+
+import type { Station } from "@/domain/entities/station"
+
+import { getStations } from "@/infrastructure/api/stations"
 
 import {
   Container,
@@ -8,33 +17,183 @@ import {
   MapContainer,
 } from "./HomePresenterScreen.styles"
 
-import theme from "@/theme"
+import { Palette } from "@/theme"
 
-export type HomePresenterScreenProps = {
-  mapSlot?: React.ReactNode
-  onLocateMePress?: () => void
+type MapBounds = {
+  north: number
+  south: number
+  east: number
+  west: number
 }
 
-export const HomePresenterScreen = ({
-  mapSlot,
-  onLocateMePress,
-}: HomePresenterScreenProps) => {
+const mergeStations = (
+  currentStations: Station[],
+  newStations: Station[]
+): Station[] => {
+  const stationsById = new Map(
+    currentStations.map((station) => [station.ID, station])
+  )
+
+  newStations.forEach((station) => {
+    stationsById.set(station.ID, station)
+  })
+
+  return Array.from(stationsById.values())
+}
+
+export const HomePresenterScreen = () => {
   const insets = useSafeAreaInsets()
+
+  const requestId = useRef(0)
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const abortControllerRef = useRef<AbortController | null>(null)
+  const lastRequestedBounds = useRef<string | null>(null)
+  const scheduledBounds = useRef<string | null>(null)
+
+  const [centerCoordinate, setCenterCoordinate] = useState<
+    [number, number] | undefined
+  >()
+  const [stations, setStations] = useState<Station[]>([])
+
+  const handleLocateMe = async () => {
+    try {
+      const { status } = await Location.requestForegroundPermissionsAsync()
+
+      if (status !== "granted") {
+        Alert.alert(
+          "Permissão necessária",
+          "Permita o acesso à localização para centralizar o mapa na sua posição."
+        )
+        return
+      }
+
+      const lastPosition = await Location.getLastKnownPositionAsync()
+
+      if (lastPosition) {
+        setCenterCoordinate([
+          lastPosition.coords.longitude,
+          lastPosition.coords.latitude,
+        ])
+      }
+
+      const currentPosition = await Location.getCurrentPositionAsync({
+        accuracy: Location.Accuracy.Balanced,
+      })
+
+      setCenterCoordinate([
+        currentPosition.coords.longitude,
+        currentPosition.coords.latitude,
+      ])
+    } catch {
+      Alert.alert(
+        "Erro de localização",
+        "Não foi possível obter sua localização. Verifique se o GPS está ativado e tente novamente."
+      )
+    }
+  }
+
+  const handleRegionChange = (bounds: MapBounds) => {
+    const north = Number(bounds.north.toFixed(4))
+    const south = Number(bounds.south.toFixed(4))
+    const east = Number(bounds.east.toFixed(4))
+    const west = Number(bounds.west.toFixed(4))
+
+    const boundingbox =
+      `(${north},${west}),(${south},${east})`
+
+    if (
+      boundingbox === lastRequestedBounds.current ||
+      boundingbox === scheduledBounds.current
+    ) {
+      return
+    }
+
+    if (debounceRef.current) {
+      clearTimeout(debounceRef.current)
+    }
+
+    abortControllerRef.current?.abort()
+
+    const controller = new AbortController()
+    const currentRequestId = ++requestId.current
+
+    abortControllerRef.current = controller
+    scheduledBounds.current = boundingbox
+
+    debounceRef.current = setTimeout(async () => {
+      try {
+        const result = await getStations(
+          {
+            boundingbox,
+            maxresults: 500,
+          },
+          controller.signal
+        )
+
+        if (
+          controller.signal.aborted ||
+          currentRequestId !== requestId.current
+        ) {
+          return
+        }
+
+        setStations((currentStations) =>
+          mergeStations(currentStations, result)
+        )
+
+        lastRequestedBounds.current = boundingbox
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          console.error("Failed to load charging stations:", error)
+        }
+      } finally {
+        if (currentRequestId === requestId.current) {
+          scheduledBounds.current = null
+        }
+      }
+    }, 500)
+  }
+
+  useEffect(() => {
+    handleLocateMe()
+  }, [])
+
+  useEffect(() => {
+    return () => {
+      requestId.current += 1
+
+      if (debounceRef.current) {
+        clearTimeout(debounceRef.current)
+      }
+
+      abortControllerRef.current?.abort()
+    }
+  }, [])
 
   return (
     <Container>
       <StatusBar barStyle="light-content" />
 
-      <MapContainer>{mapSlot}</MapContainer>
+      <MapContainer>
+        <VoltmapMap
+          centerCoordinate={centerCoordinate}
+          stations={stations}
+          onRegionChange={handleRegionChange}
+        />
+      </MapContainer>
 
       <LocateButton
         activeOpacity={0.8}
-        onPress={onLocateMePress}
+        onPress={handleLocateMe}
         accessibilityRole="button"
         accessibilityLabel="Centralizar na minha localização"
-        style={{ bottom: insets.bottom + 12 }}
+        style={{ bottom: insets.bottom + 164 }}
       >
-        <Ionicons name="navigate" size={22} color={theme.colors.text} />
+        <Ionicons
+          name="locate"
+          size={22}
+          color={Palette.surface}
+        />
       </LocateButton>
     </Container>
   )
