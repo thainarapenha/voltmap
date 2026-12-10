@@ -32,3 +32,38 @@ export const LocateButton = styled.TouchableOpacity`
 
 export const SearchButton = styled(LocateButton)``
 export const SaveButton = styled(LocateButton)``
+
+export const SearchPanel = styled.View`
+  position: absolute;
+  top: 0;
+  left: 16px;
+  right: 16px;
+  z-index: 20;
+  background-color: ${theme.colors.background};
+  border-radius: 16px;
+  overflow: hidden;
+  elevation: 12;
+`
+
+export const SearchInputRow = styled.View`
+  height: 52px;
+  flex-direction: row;
+  align-items: center;
+  padding-horizontal: 16px;
+  background-color: ${theme.colors.muted};
+`
+
+export const SearchInput = styled.TextInput`
+  flex: 1;
+  height: 100%;
+  margin-left: 12px;
+  font-size: 16px;
+  color: ${theme.colors.surface};
+`
+
+export const SearchCloseButton = styled.TouchableOpacity`
+  width: 36px;
+  height: 36px;
+  align-items: center;
+  justify-content: center;
+`

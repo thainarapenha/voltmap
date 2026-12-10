@@ -1,6 +1,6 @@
 import { useNavigation } from "expo-router"
 import { useEffect, useRef, useState } from "react"
-import { Alert, StatusBar } from "react-native"
+import { Alert, Keyboard, StatusBar } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 
 import { Ionicons } from "@expo/vector-icons"
@@ -19,6 +19,10 @@ import {
   MapContainer,
   SaveButton,
   SearchButton,
+  SearchCloseButton,
+  SearchInput,
+  SearchInputRow,
+  SearchPanel,
 } from "./HomePresenterScreen.styles"
 
 import { Palette } from "@/theme"
@@ -73,6 +77,8 @@ export const HomePresenterScreen = ({
   const [stations, setStations] = useState<Station[]>([])
   const [selectedStation, setSelectedStation] = useState<Station | null>(null)
   const [sheetExpanded, setSheetExpanded] = useState(false)
+  const [isSearchOpen, setIsSearchOpen] = useState(false)
+  const [searchQuery, setSearchQuery] = useState("")
 
   useEffect(() => {
     navigation.setParams({ stationSheetOpen: selectedStation !== null })
@@ -254,6 +260,12 @@ export const HomePresenterScreen = ({
     }
   }, [favoriteStationId, router])
 
+  const handleSearchClose = () => {
+    Keyboard.dismiss()
+    setIsSearchOpen(false)
+    setSearchQuery("")
+  }
+
   return (
     <Container>
       <StatusBar barStyle="light-content" />
@@ -269,22 +281,54 @@ export const HomePresenterScreen = ({
         />
       </MapContainer>
 
-      <SearchButton
-        activeOpacity={0.8}
-        onPress={() => {}}
-        accessibilityRole="button"
-        accessibilityLabel="Pesquisar estações"
-        style={{ top: insets.top + 66 }}
-      >
-        <Ionicons name="search" size={22} color={Palette.surface} />
-      </SearchButton>
+      {isSearchOpen ? (
+        <SearchPanel style={{ top: insets.top + 66 }}>
+          <SearchInputRow>
+            <Ionicons
+              name="search"
+              size={20}
+              color={Palette.surface}
+            />
+
+            <SearchInput
+              autoFocus
+              value={searchQuery}
+              onChangeText={setSearchQuery}
+              placeholder="Pesquisar..."
+              placeholderTextColor="rgba(232, 244, 242, 0.6)"
+              returnKeyType="search"
+            />
+
+            <SearchCloseButton
+              onPress={handleSearchClose}
+              activeOpacity={0.7}
+            >
+              <Ionicons
+                name="close"
+                size={22}
+                color={Palette.surface}
+              />
+            </SearchCloseButton>
+          </SearchInputRow>
+        </SearchPanel>
+      ) : (
+        <SearchButton
+          activeOpacity={0.8}
+          onPress={() => setIsSearchOpen(true)}
+          accessibilityRole="button"
+          accessibilityLabel="Pesquisar estações"
+          style={{ top: insets.top + 66 }}
+        >
+          <Ionicons name="search" size={22} color={Palette.surface} />
+        </SearchButton>
+      )}
 
       <SaveButton
         activeOpacity={0.8}
         onPress={() => router.navigate("/(tabs)/favorites")}
         accessibilityRole="button"
         accessibilityLabel="Abrir favoritos"
-        style={{ top: insets.top + 128 }}
+        style={{ top: insets.top + 122 }}
       >
         <Ionicons name="bookmark-outline" size={22} color={Palette.surface} />
       </SaveButton>
@@ -294,7 +338,7 @@ export const HomePresenterScreen = ({
         onPress={handleLocateMe}
         accessibilityRole="button"
         accessibilityLabel="Centralizar na minha localização"
-        style={{ bottom: insets.bottom + 82 }}
+        style={{ top: insets.top + 178 }}
       >
         <Ionicons name="locate" size={22} color={Palette.surface} />
       </LocateButton>

@@ -179,6 +179,7 @@ export const VoltmapMap = ({
 
     cameraRef.current?.setCamera({
       centerCoordinate: [longitude, latitude],
+      zoomLevel: 14,
       padding: cameraPadding,
       animationMode: "easeTo",
       animationDuration: 500,
