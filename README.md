@@ -1,46 +1,100 @@
-# Welcome to your Expo app 👋
+# VoltMap
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+O Voltmap é um aplicativo mobile em desenvolvimento para localizar e consultar pontos de recarga para veículos elétricos.
 
-## Get started
+A proposta é facilitar a busca por estações de recarga, permitindo visualizar os pontos disponíveis no mapa, consultar informações de cada estação e salvar locais favoritos para acessá-los posteriormente.
 
-1. Install dependencies
+<div align="center">React Native | TypeScript | MapBox | Open Charge Map API | Expo</div>
 
-   ```bash
-   npm install
-   ```
+## O que já foi desenvolvido
 
-2. Start the app
+### Telas
+- [x] Tela principal do mapa
+- [x] Tela de estações salvas (favoritos)
+- [x] Modal de detalhes da estação
 
-   ```bash
-   npx expo start
-   ```
+### Mapa e localização
+- [x] Integração do mapa com Mapbox.
+- [x] Exibição de estações de recarga utilizando a Open Charge Map API.
+- [x] Agrupamento de marcadores (clusters) para melhorar a visualização no mapa.
+- [x] Seleção de uma estação e exibição dos seus detalhes em um painel inferior.
+- [x] Solicitação e utilização da localização do dispositivo.
+- [x] Ação para centralizar o mapa na localização atual do usuário.
+- [x] Abertura de uma estação favorita diretamente no mapa.
 
-In the output, you'll find options to open the app in a
+### Integrações
+- [x] MapBox
+- [x] Open Charge Map API
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+##  O que falta:
+- [ ] Pesquisa de estações
+- [ ] Tela de configuração e permissão
+- [ ] Implementar Nominatim
+- [ ] Sincronização de dados
+- [ ] Testes automatizados
+- [ ] i18n de tradução
+- [ ] Code Review de novas implementações
+- [ ] Atualizar documentação
 
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+## Observações:
+Para executar o projeto existem duas possibilidades:
+- **Dispositivo físico:** instalar o APK de development build no celular e executar o Metro pelo computador.
+  
+> O projeto utiliza **Expo Development Build** para ser executado em dispositivos Android físicos. O Expo Go não é compatível com a execução completa do aplicativo.
 
-### Other setup steps
+- **Emulador Android:** criar um dispositivo virtual pelo Android Studio, instalar o APK de development build nele e iniciar o projeto com npx expo start --dev-client.
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+> O **Android Studio** não é obrigatório para executar o projeto.
 
-## Learn more
 
-To learn more about developing your project with Expo, look at the following resources:
+### Pré-requisitos
+-   Node.js e npm instalados.
+-   Dispositivo físico com Android ou Dispositivo virtual pelo Android Studio.
+-   Credenciais de acesso ao Mapbox e OpenChargeMap configuradas no arquivo `.env`.
+-   Conexão com a internet.
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+### Configurando as variáveis de ambiente
 
-## Join the community
+Crie um arquivo `.env` na raiz do projeto, utilizando o `.env.example` como referência e configure as variáveis necessárias:
 
-Join our community of developers creating universal apps.
+```env
+EXPO_PUBLIC_OCM_API_KEY=sua_chave_open_charge_map
+EXPO_PUBLIC_MAPBOX_ACCESS_TOKEN=seu_token_mapbox
+```
+Não compartilhe ou versione o arquivo `.env`.
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+##  Instalando e Executando
+
+Clonando o repositório:
+
+```
+https://github.com/thainarapenha/voltmap.git
+```
+
+Entrar na pasta do projeto:
+
+```
+cd voltmap
+```
+
+Instalando todos os pacotes:
+
+```
+npm install
+```
+
+Rodando o projeto utilizando um development build:
+
+```
+npx expo start --dev-client
+```
+
+Para gerar um novo development build Android:
+
+```
+eas build --profile development --platform android
+```
+
+## Contato
+Site: [thainarapenha.com](https://www.thainarapenha.com/)
+LinkedIn: [Thainara Penha](https://www.linkedin.com/in/thainarapenha/)
