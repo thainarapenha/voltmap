@@ -16,6 +16,11 @@ import { useUserLocationController } from "@/presentation/controllers/useUserLoc
 import {
   Container,
   LocateButton,
+  LocationGate,
+  LocationGateAction,
+  LocationGateActionLabel,
+  LocationGateMessage,
+  LocationGateTitle,
   MapContainer,
   SaveButton,
   SearchButton,
@@ -41,7 +46,13 @@ export const HomePresenterScreen = ({ favoriteStationId }: HomePresenterScreenPr
   const insets = useSafeAreaInsets()
   const navigation = useNavigation<HomeNavigation>()
 
-  const { centerCoordinate, locateMe } = useUserLocationController()
+  const {
+    state: locationState,
+    centerCoordinate,
+    locateMe,
+    openLocationSettings,
+  } = useUserLocationController()
+
   const { stations, addStations, handleRegionChange } = useMapStationsController()
   const { getFavoriteById } = useFavoriteLookupController()
 
@@ -70,6 +81,7 @@ export const HomePresenterScreen = ({ favoriteStationId }: HomePresenterScreenPr
 
   useEffect(() => {
     if (!favoriteStationId) return
+    if (locationState.status !== "success") return
 
     let active = true
 
@@ -109,11 +121,75 @@ export const HomePresenterScreen = ({ favoriteStationId }: HomePresenterScreenPr
     return () => {
       active = false
     }
-  }, [addStations, favoriteStationId, getFavoriteById, router])
+  }, [addStations, favoriteStationId, getFavoriteById, locationState.status, router])
 
   const handleSearchClose = () => {
     Keyboard.dismiss()
     setIsSearchOpen(false)
+  }
+
+  if (locationState.status !== "success") {
+    const permissionDenied = locationState.status === "permission-denied"
+    const settingsRequired =
+      permissionDenied && !locationState.canAskAgain
+
+    const title = permissionDenied
+        ? "Localização necessária"
+        : locationState.status === "location-disabled"
+          ? "Ative o GPS"
+          : "Não foi possível obter sua localização"
+
+    const message = permissionDenied
+        ? settingsRequired
+          ? "A permissão foi bloqueada. Abra as configurações do sistema e permita o acesso à localização para usar o mapa."
+          : "O Voltmap precisa da sua localização atual para centralizar o mapa e encontrar estações próximas."
+        : locationState.status === "location-disabled"
+          ? "O serviço de localização está desativado. Ative-o para continuar usando o mapa."
+          : "Não foi possível determinar sua posição atual. Verifique as configurações de localização e tente novamente."
+
+    const actionLabel = permissionDenied
+      ? settingsRequired
+        ? "Abrir configurações"
+        : "Permitir localização"
+      : locationState.status === "location-disabled"
+        ? "Ativar localização"
+        : "Tentar novamente"
+
+    const handleAction = () => {
+      if (permissionDenied && settingsRequired) {
+        void openLocationSettings()
+        return
+      }
+
+      if (locationState.status === "location-disabled") {
+        void openLocationSettings()
+        return
+      }
+
+      void locateMe()
+    }
+
+    if (locationState.status === "loading") {
+      return <Container />
+    }
+
+    return (
+      <Container>
+        <StatusBar barStyle="light-content" />
+        <LocationGate>
+          <Ionicons
+            name={locationState.status === "error" ? "warning" : "location"}
+            size={52}
+            color={Palette.surface}
+          />
+          <LocationGateTitle>{title}</LocationGateTitle>
+          <LocationGateMessage>{message}</LocationGateMessage>
+          <LocationGateAction onPress={handleAction} activeOpacity={0.8}>
+            <LocationGateActionLabel>{actionLabel}</LocationGateActionLabel>
+          </LocationGateAction>
+        </LocationGate>
+      </Container>
+    )
   }
 
   return (
@@ -183,7 +259,7 @@ export const HomePresenterScreen = ({ favoriteStationId }: HomePresenterScreenPr
 
       <LocateButton
         activeOpacity={0.8}
-        onPress={locateMe}
+        onPress={() => void locateMe()}
         accessibilityRole="button"
         accessibilityLabel="Centralizar na minha localização"
         style={{ top: insets.top + 178 }}

@@ -12,6 +12,46 @@ export const MapContainer = styled.View`
   background-color: ${theme.colors.background};
 `
 
+export const LocationGate = styled.View`
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  padding: 32px;
+  background-color: ${theme.colors.background};
+`
+
+export const LocationGateTitle = styled.Text`
+  margin-top: 20px;
+  color: ${theme.colors.text};
+  font-size: 22px;
+  font-weight: 700;
+  text-align: center;
+`
+
+export const LocationGateMessage = styled.Text`
+  max-width: 360px;
+  margin-top: 12px;
+  color: ${theme.colors.text};
+  font-size: 16px;
+  line-height: 24px;
+  text-align: center;
+`
+
+export const LocationGateAction = styled.TouchableOpacity`
+  min-width: 220px;
+  margin-top: 28px;
+  padding: 15px 24px;
+  align-items: center;
+  border-radius: 14px;
+  background-color: ${theme.colors.primary};
+`
+
+export const LocationGateActionLabel = styled.Text`
+  color: ${theme.colors.text};
+  font-size: 16px;
+  font-weight: 700;
+`
+
 export const LocateButton = styled.TouchableOpacity`
   position: absolute;
   right: 16px;

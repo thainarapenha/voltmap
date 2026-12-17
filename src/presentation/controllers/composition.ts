@@ -3,6 +3,7 @@ import { GetFavorites } from "@/application/use-cases/favorites/GetFavorites"
 import { IsFavorite } from "@/application/use-cases/favorites/IsFavorite"
 import { RemoveFavorite } from "@/application/use-cases/favorites/RemoveFavorite"
 import { FindStationsByBounds } from "@/application/use-cases/stations/FindStationsByBounds"
+import { GetUserLocation } from "@/application/use-cases/location/GetUserLocation"
 import { FavoriteLocalDataSource } from "@/infrastructure/data/local/FavoriteLocalDataSource"
 import { StationRemoteDataSource } from "@/infrastructure/data/remote/StationRemoteDataSource"
 import { FavoriteRepositoryImpl } from "@/infrastructure/repositories/FavoriteRepository"
@@ -15,6 +16,7 @@ const stationRepository = new StationRepositoryImpl(
 const favoriteRepository = new FavoriteRepositoryImpl(
   new FavoriteLocalDataSource()
 )
+const locationService = new ExpoLocationService()
 
 export const dependencies = {
   findStationsByBounds: new FindStationsByBounds(stationRepository),
@@ -22,5 +24,6 @@ export const dependencies = {
   addFavorite: new AddFavorite(favoriteRepository),
   removeFavorite: new RemoveFavorite(favoriteRepository),
   isFavorite: new IsFavorite(favoriteRepository),
-  locationService: new ExpoLocationService(),
+  locationService,
+  getUserLocation: new GetUserLocation(locationService),
 }

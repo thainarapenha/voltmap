@@ -1,4 +1,5 @@
 import * as Location from "expo-location"
+import { Linking, Platform } from "react-native"
 
 import type {
   Coordinate,
@@ -6,9 +7,15 @@ import type {
 } from "@/infrastructure/services/LocationService"
 
 export class ExpoLocationService implements LocationService {
-  async requestForegroundPermission(): Promise<boolean> {
-    const { status } = await Location.requestForegroundPermissionsAsync()
-    return status === "granted"
+  async requestForegroundPermission() {
+    const { status, canAskAgain } =
+      await Location.requestForegroundPermissionsAsync()
+
+    return { granted: status === "granted", canAskAgain }
+  }
+
+  async hasServicesEnabled(): Promise<boolean> {
+    return Location.hasServicesEnabledAsync()
   }
 
   async getLastKnownCoordinate(): Promise<Coordinate | undefined> {
@@ -25,6 +32,19 @@ export class ExpoLocationService implements LocationService {
     })
 
     return [position.coords.longitude, position.coords.latitude]
+  }
+
+  async openLocationSettings(): Promise<void> {
+    if (Platform.OS === "android") {
+      try {
+        await Location.enableNetworkProviderAsync()
+        return
+      } catch {
+        // Fall back to the app settings when the system prompt is unavailable.
+      }
+    }
+
+    await Linking.openSettings()
   }
 
   async watchHeading(onHeading: (heading: number) => void): Promise<() => void> {

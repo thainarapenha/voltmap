@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { useWindowDimensions } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 
@@ -49,6 +49,8 @@ export const VoltmapMap = ({
   const mapRef = useRef<Mapbox.MapView>(null)
   const cameraRef = useRef<any>(null)
   const shapeSourceRef = useRef<Mapbox.ShapeSource>(null)
+  const [mapReady, setMapReady] = useState(false)
+  const lastUserCoordinateRef = useRef<string | null>(null)
 
   const stationsRef = useRef(stations)
   stationsRef.current = stations
@@ -110,29 +112,9 @@ export const VoltmapMap = ({
   )
 
   useEffect(() => {
-    if (!centerCoordinate) return
+    if (!mapReady) return
 
-    cameraRef.current?.setCamera({
-      centerCoordinate,
-      zoomLevel: 15,
-      animationMode: "moveTo",
-      animationDuration: 0,
-    })
-  }, [centerCoordinate])
-
-  useEffect(() => {
-    if (selectedStationId == null) {
-      cameraRef.current?.setCamera({
-        padding: {
-          paddingTop: 0,
-          paddingLeft: 0,
-          paddingRight: 0,
-          paddingBottom: 0,
-        },
-        animationMode: "easeTo",
-        animationDuration: 250,
-      })
-
+    if (selectedStationId == null && !centerCoordinate) {
       return
     }
 
@@ -143,23 +125,45 @@ export const VoltmapMap = ({
     const latitude = selectedStation?.AddressInfo?.Latitude
     const longitude = selectedStation?.AddressInfo?.Longitude
 
-    if (
-      latitude == null ||
-      longitude == null ||
-      !Number.isFinite(latitude) ||
-      !Number.isFinite(longitude)
-    ) {
+    if (selectedStationId != null) {
+      if (
+        latitude == null ||
+        longitude == null ||
+        !Number.isFinite(latitude) ||
+        !Number.isFinite(longitude)
+      ) {
+        return
+      }
+
+      cameraRef.current?.setCamera({
+        centerCoordinate: [longitude, latitude],
+        zoomLevel: 14,
+        padding: cameraPadding,
+        animationMode: "easeTo",
+        animationDuration: 500,
+      })
+
       return
     }
 
+    if (!centerCoordinate) return
+
     cameraRef.current?.setCamera({
-      centerCoordinate: [longitude, latitude],
-      zoomLevel: 14,
-      padding: cameraPadding,
-      animationMode: "easeTo",
-      animationDuration: 500,
+      centerCoordinate,
+      zoomLevel: 15,
+      padding: {
+        paddingTop: 0,
+        paddingLeft: 0,
+        paddingRight: 0,
+        paddingBottom: 0,
+      },
+      animationMode:
+        lastUserCoordinateRef.current == null ? "moveTo" : "easeTo",
+      animationDuration: lastUserCoordinateRef.current == null ? 0 : 1500,
     })
-  }, [selectedStationId, cameraPadding])
+
+    lastUserCoordinateRef.current = centerCoordinate.join(",")
+  }, [cameraPadding, centerCoordinate, mapReady, selectedStationId])
 
   const handleMapIdle = async () => {
     if (!onRegionChange || !mapRef.current) return
@@ -231,6 +235,7 @@ export const VoltmapMap = ({
       rotateEnabled={false}
       attributionEnabled
       logoEnabled
+      onDidFinishLoadingMap={() => setMapReady(true)}
       onMapIdle={handleMapIdle}
     >
       <Mapbox.Camera
