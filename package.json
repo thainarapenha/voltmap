@@ -6,6 +6,7 @@
     "@expo/ui": "~58.1.0",
     "@expo/vector-icons": "^15.0.2",
     "@react-native-async-storage/async-storage": "2.2.0",
+    "@react-native-community/netinfo": "^12.1.2",
     "@rnmapbox/maps": "^10.3.19",
     "axios": "^1.22.0",
     "expo": "~58.1.1",

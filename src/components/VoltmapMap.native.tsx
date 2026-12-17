@@ -3,11 +3,10 @@ import { useWindowDimensions } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 
 import { Ionicons } from "@expo/vector-icons"
-import * as Location from "expo-location"
-
 import Mapbox from "@rnmapbox/maps"
 
 import type { Station } from "@/domain/entities/station"
+import { useHeadingController } from "@/presentation/controllers/useHeadingController"
 import { Palette } from "@/theme"
 
 import { MarkerContainer } from "./VoltmapMap.styles"
@@ -50,6 +49,8 @@ export const VoltmapMap = ({
   const mapRef = useRef<Mapbox.MapView>(null)
   const cameraRef = useRef<any>(null)
   const shapeSourceRef = useRef<Mapbox.ShapeSource>(null)
+  const [mapReady, setMapReady] = useState(false)
+  const lastUserCoordinateRef = useRef<string | null>(null)
 
   const stationsRef = useRef(stations)
   stationsRef.current = stations
@@ -57,7 +58,7 @@ export const VoltmapMap = ({
   const { height } = useWindowDimensions()
   const insets = useSafeAreaInsets()
 
-  const [heading, setHeading] = useState(0)
+  const heading = useHeadingController()
 
   const sheetHeight = Math.max(
     Math.min(height - insets.top, height * (2 / 3)),
@@ -111,53 +112,9 @@ export const VoltmapMap = ({
   )
 
   useEffect(() => {
-    let subscription: { remove: () => void } | undefined
-    let mounted = true
+    if (!mapReady) return
 
-    Location.watchHeadingAsync(({ trueHeading, magHeading }) => {
-      if (!mounted) return
-
-      setHeading(trueHeading >= 0 ? trueHeading : magHeading)
-    })
-      .then((watcher) => {
-        if (mounted) {
-          subscription = watcher
-        } else {
-          watcher.remove()
-        }
-      })
-      .catch(() => {})
-
-    return () => {
-      mounted = false
-      subscription?.remove()
-    }
-  }, [])
-
-  useEffect(() => {
-    if (!centerCoordinate) return
-
-    cameraRef.current?.setCamera({
-      centerCoordinate,
-      zoomLevel: 15,
-      animationMode: "moveTo",
-      animationDuration: 0,
-    })
-  }, [centerCoordinate])
-
-  useEffect(() => {
-    if (selectedStationId == null) {
-      cameraRef.current?.setCamera({
-        padding: {
-          paddingTop: 0,
-          paddingLeft: 0,
-          paddingRight: 0,
-          paddingBottom: 0,
-        },
-        animationMode: "easeTo",
-        animationDuration: 250,
-      })
-
+    if (selectedStationId == null && !centerCoordinate) {
       return
     }
 
@@ -168,22 +125,45 @@ export const VoltmapMap = ({
     const latitude = selectedStation?.AddressInfo?.Latitude
     const longitude = selectedStation?.AddressInfo?.Longitude
 
-    if (
-      latitude == null ||
-      longitude == null ||
-      !Number.isFinite(latitude) ||
-      !Number.isFinite(longitude)
-    ) {
+    if (selectedStationId != null) {
+      if (
+        latitude == null ||
+        longitude == null ||
+        !Number.isFinite(latitude) ||
+        !Number.isFinite(longitude)
+      ) {
+        return
+      }
+
+      cameraRef.current?.setCamera({
+        centerCoordinate: [longitude, latitude],
+        zoomLevel: 14,
+        padding: cameraPadding,
+        animationMode: "easeTo",
+        animationDuration: 500,
+      })
+
       return
     }
 
+    if (!centerCoordinate) return
+
     cameraRef.current?.setCamera({
-      centerCoordinate: [longitude, latitude],
-      padding: cameraPadding,
-      animationMode: "easeTo",
-      animationDuration: 500,
+      centerCoordinate,
+      zoomLevel: 15,
+      padding: {
+        paddingTop: 0,
+        paddingLeft: 0,
+        paddingRight: 0,
+        paddingBottom: 0,
+      },
+      animationMode:
+        lastUserCoordinateRef.current == null ? "moveTo" : "easeTo",
+      animationDuration: lastUserCoordinateRef.current == null ? 0 : 1500,
     })
-  }, [selectedStationId, cameraPadding])
+
+    lastUserCoordinateRef.current = centerCoordinate.join(",")
+  }, [cameraPadding, centerCoordinate, mapReady, selectedStationId])
 
   const handleMapIdle = async () => {
     if (!onRegionChange || !mapRef.current) return
@@ -255,6 +235,7 @@ export const VoltmapMap = ({
       rotateEnabled={false}
       attributionEnabled
       logoEnabled
+      onDidFinishLoadingMap={() => setMapReady(true)}
       onMapIdle={handleMapIdle}
     >
       <Mapbox.Camera

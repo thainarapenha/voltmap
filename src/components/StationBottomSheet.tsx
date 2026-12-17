@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useEffect } from "react"
 import { Alert, Pressable, useWindowDimensions } from "react-native"
 import { Gesture, GestureDetector } from "react-native-gesture-handler"
 import Animated, {
@@ -13,11 +13,7 @@ import { Ionicons } from "@expo/vector-icons"
 
 import type { Station, StationConnection } from "@/domain/entities/station"
 
-import {
-  addFavorite,
-  isFavorite,
-  removeFavorite,
-} from "@/infrastructure/storage/favoritesStorage"
+import { useStationFavoriteController } from "@/presentation/controllers/useStationFavoriteController"
 
 import theme from "@/theme"
 
@@ -88,8 +84,8 @@ export const StationBottomSheet = ({
   const insets = useSafeAreaInsets()
   const { height } = useWindowDimensions()
 
-  const [favorite, setFavorite] = useState(false)
-  const [favoriteLoading, setFavoriteLoading] = useState(false)
+  const { favorite, favoriteLoading, toggleFavorite } =
+    useStationFavoriteController(station)
 
   const sheetHeight = Math.max(
     Math.min(height - insets.top, height * (2 / 3)),
@@ -111,46 +107,14 @@ export const StationBottomSheet = ({
     startPosition.value = collapsedPosition
   }, [collapsedPosition, translateY, startPosition])
 
-  useEffect(() => {
-    let active = true
-
-    setFavorite(false)
-
-    const loadFavorite = async () => {
-      const result = await isFavorite(station.ID)
-
-      if (active) {
-        setFavorite(result)
-      }
-    }
-
-    loadFavorite()
-
-    return () => {
-      active = false
-    }
-  }, [station.ID])
-
   const handleToggleFavorite = async () => {
-    if (favoriteLoading) return
-
-    setFavoriteLoading(true)
-
     try {
-      if (favorite) {
-        await removeFavorite(station.ID)
-        setFavorite(false)
-      } else {
-        await addFavorite(station)
-        setFavorite(true)
-      }
+      await toggleFavorite()
     } catch {
       Alert.alert(
         "Erro",
         "Não foi possível atualizar seus favoritos. Tente novamente."
       )
-    } finally {
-      setFavoriteLoading(false)
     }
   }
 

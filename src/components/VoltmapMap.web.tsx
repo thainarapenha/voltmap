@@ -1,6 +1,6 @@
-import { View, StyleSheet } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
-export function VoltraMap() {
+export function VoltmapMap() {
   return <View accessibilityLabel="Mapa disponível no aplicativo nativo" style={styles.map} />;
 }
 
