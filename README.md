@@ -8,10 +8,11 @@ A proposta é facilitar a busca por estações de recarga, permitindo visualizar
 
 ## O que já foi desenvolvido
 
-### Telas
+### Telas e modais
 - [x] Tela principal do mapa
 - [x] Tela de estações salvas (favoritos)
 - [x] Modal de detalhes da estação
+- [x] Banners com mensagem de erro
 
 ### Mapa e localização
 - [x] Integração do mapa com Mapbox.
@@ -22,11 +23,21 @@ A proposta é facilitar a busca por estações de recarga, permitindo visualizar
 - [x] Ação para centralizar o mapa na localização atual do usuário.
 - [x] Abertura de uma estação favorita diretamente no mapa.
 
+### Carregamento e conectividade
+- [x] Monitoramento da conexão com a internet.
+- [x] Identificação de falhas de comunicação com a API.
+- [x] Retentativas automáticas no carregamento das estações.
+- [x] Controle de retentativas exponenciais.
+- [x] Suspensão e retomada das tentativas conforme a conectividade.
+- [x] Feedback visual para falhas no carregamento das estações.
+
 ### Integrações
 - [x] MapBox
 - [x] Open Charge Map API
 
 ##  O que falta:
+- [ ] Ajustar o níveis e animações de zoom
+- [ ] Melhorar carregamento e atualização das estações
 - [ ] Pesquisa de estações
 - [ ] Tela de configuração e permissão
 - [ ] Implementar Nominatim
