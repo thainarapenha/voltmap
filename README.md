@@ -1,10 +1,12 @@
 # VoltMap
 
+<img width="4096" height="3072" alt="voltmap" src="https://github.com/user-attachments/assets/b4db8f93-05b7-44eb-81ef-b4c368c253a3" />
+
 O Voltmap é um aplicativo mobile em desenvolvimento para localizar e consultar pontos de recarga para veículos elétricos.
 
 A proposta é facilitar a busca por estações de recarga, permitindo visualizar os pontos disponíveis no mapa, consultar informações de cada estação e salvar locais favoritos para acessá-los posteriormente.
 
-<div align="center">React Native | TypeScript | MapBox | Open Charge Map API | Expo</div>
+<div align="center">React Native | TypeScript | MapBox | GeoJson | Open Charge Map API | Expo</div>
 
 ## O que já foi desenvolvido
 

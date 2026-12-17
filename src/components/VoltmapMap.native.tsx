@@ -237,6 +237,11 @@ export const VoltmapMap = ({
       logoEnabled
       onDidFinishLoadingMap={() => setMapReady(true)}
       onMapIdle={handleMapIdle}
+      // onCameraChanged={(state) => {
+      //   console.log(
+      //     `[Voltmap] Zoom: ${state.properties.zoom.toFixed(2)} | Estações encontradas: ${stationFeatures.features.length}`,
+      //   )
+      // }}
     >
       <Mapbox.Camera
         ref={cameraRef}
@@ -262,6 +267,7 @@ export const VoltmapMap = ({
       >
         <Mapbox.SymbolLayer
           id="stations-symbol-layer"
+          minZoomLevel={6}
           style={{
             iconImage: [
               "case",
@@ -275,7 +281,7 @@ export const VoltmapMap = ({
             ],
             iconSize: 0.02,
             iconAnchor: "center",
-            iconAllowOverlap: false,
+            iconAllowOverlap: true,
             iconIgnorePlacement: true,
           }}
         />
