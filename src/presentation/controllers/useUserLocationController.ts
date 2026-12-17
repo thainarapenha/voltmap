@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import { Alert } from "react-native"
 
-import * as Location from "expo-location"
+import type { Coordinate } from "@/infrastructure/services/LocationService"
 
-type Coordinate = [number, number]
+import { dependencies } from "./composition"
 
-export const useUserLocation = () => {
+export const useUserLocationController = () => {
   const isMountedRef = useRef(true)
   const [centerCoordinate, setCenterCoordinate] = useState<
     Coordinate | undefined
@@ -13,9 +13,10 @@ export const useUserLocation = () => {
 
   const locateMe = useCallback(async () => {
     try {
-      const { status } = await Location.requestForegroundPermissionsAsync()
+      const permissionGranted =
+        await dependencies.locationService.requestForegroundPermission()
 
-      if (status !== "granted") {
+      if (!permissionGranted) {
         if (isMountedRef.current) {
           Alert.alert(
             "Permissão necessária",
@@ -25,25 +26,17 @@ export const useUserLocation = () => {
         return
       }
 
-      const lastPosition = await Location.getLastKnownPositionAsync()
+      const lastCoordinate =
+        await dependencies.locationService.getLastKnownCoordinate()
 
-      if (lastPosition && isMountedRef.current) {
-        setCenterCoordinate([
-          lastPosition.coords.longitude,
-          lastPosition.coords.latitude,
-        ])
+      if (lastCoordinate && isMountedRef.current) {
+        setCenterCoordinate(lastCoordinate)
       }
 
-      const currentPosition = await Location.getCurrentPositionAsync({
-        accuracy: Location.Accuracy.Balanced,
-      })
+      const currentCoordinate =
+        await dependencies.locationService.getCurrentCoordinate()
 
-      if (isMountedRef.current) {
-        setCenterCoordinate([
-          currentPosition.coords.longitude,
-          currentPosition.coords.latitude,
-        ])
-      }
+      if (isMountedRef.current) setCenterCoordinate(currentCoordinate)
     } catch {
       if (isMountedRef.current) {
         Alert.alert(

@@ -47,7 +47,7 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Permitir que o Voltra acesse sua localização para exibir sua posição no mapa e encontrar estações próximas."
+          "locationWhenInUsePermission": "Permitir que o Voltmap acesse sua localização para exibir sua posição no mapa e encontrar estações próximas."
         }
       ]
     ],

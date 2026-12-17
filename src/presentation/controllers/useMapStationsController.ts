@@ -1,18 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 
 import type { Station } from "@/domain/entities/station"
-import { getStations } from "@/infrastructure/api/stations"
-
+import type { StationBounds } from "@/domain/repositories/IStationRepository"
 import { mergeStations } from "@/utils/stations"
 
-export type MapBounds = {
-  north: number
-  south: number
-  east: number
-  west: number
-}
+import { dependencies } from "./composition"
 
-export const useMapStations = () => {
+export type MapBounds = StationBounds
+
+export const useMapStationsController = () => {
   const requestId = useRef(0)
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const abortControllerRef = useRef<AbortController | null>(null)
@@ -25,35 +21,29 @@ export const useMapStations = () => {
     const south = Number(bounds.south.toFixed(4))
     const east = Number(bounds.east.toFixed(4))
     const west = Number(bounds.west.toFixed(4))
-
-    const boundingbox = `(${north},${west}),(${south},${east})`
+    const normalizedBounds = { north, south, east, west }
+    const boundsKey = `${north},${south},${east},${west}`
 
     if (
-      boundingbox === lastRequestedBounds.current ||
-      boundingbox === scheduledBounds.current
+      boundsKey === lastRequestedBounds.current ||
+      boundsKey === scheduledBounds.current
     ) {
       return
     }
 
-    if (debounceRef.current) {
-      clearTimeout(debounceRef.current)
-    }
-
+    if (debounceRef.current) clearTimeout(debounceRef.current)
     abortControllerRef.current?.abort()
 
     const controller = new AbortController()
     const currentRequestId = ++requestId.current
 
     abortControllerRef.current = controller
-    scheduledBounds.current = boundingbox
+    scheduledBounds.current = boundsKey
 
     debounceRef.current = setTimeout(async () => {
       try {
-        const result = await getStations(
-          {
-            boundingbox,
-            maxresults: 500,
-          },
+        const result = await dependencies.findStationsByBounds.execute(
+          normalizedBounds,
           controller.signal
         )
 
@@ -67,8 +57,7 @@ export const useMapStations = () => {
         setStations((currentStations) =>
           mergeStations(currentStations, result)
         )
-
-        lastRequestedBounds.current = boundingbox
+        lastRequestedBounds.current = boundsKey
       } catch (error) {
         if (!controller.signal.aborted) {
           console.error("Failed to load charging stations:", error)
@@ -90,11 +79,7 @@ export const useMapStations = () => {
   useEffect(() => {
     return () => {
       requestId.current += 1
-
-      if (debounceRef.current) {
-        clearTimeout(debounceRef.current)
-      }
-
+      if (debounceRef.current) clearTimeout(debounceRef.current)
       abortControllerRef.current?.abort()
     }
   }, [])

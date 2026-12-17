@@ -1,13 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useEffect, useMemo, useRef } from "react"
 import { useWindowDimensions } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 
 import { Ionicons } from "@expo/vector-icons"
-import * as Location from "expo-location"
-
 import Mapbox from "@rnmapbox/maps"
 
 import type { Station } from "@/domain/entities/station"
+import { useHeadingController } from "@/presentation/controllers/useHeadingController"
 import { Palette } from "@/theme"
 
 import { MarkerContainer } from "./VoltmapMap.styles"
@@ -57,7 +56,7 @@ export const VoltmapMap = ({
   const { height } = useWindowDimensions()
   const insets = useSafeAreaInsets()
 
-  const [heading, setHeading] = useState(0)
+  const heading = useHeadingController()
 
   const sheetHeight = Math.max(
     Math.min(height - insets.top, height * (2 / 3)),
@@ -109,30 +108,6 @@ export const VoltmapMap = ({
     }),
     [stations]
   )
-
-  useEffect(() => {
-    let subscription: { remove: () => void } | undefined
-    let mounted = true
-
-    Location.watchHeadingAsync(({ trueHeading, magHeading }) => {
-      if (!mounted) return
-
-      setHeading(trueHeading >= 0 ? trueHeading : magHeading)
-    })
-      .then((watcher) => {
-        if (mounted) {
-          subscription = watcher
-        } else {
-          watcher.remove()
-        }
-      })
-      .catch(() => {})
-
-    return () => {
-      mounted = false
-      subscription?.remove()
-    }
-  }, [])
 
   useEffect(() => {
     if (!centerCoordinate) return

@@ -9,8 +9,9 @@ import { Ionicons } from "@expo/vector-icons"
 
 import type { Station } from "@/domain/entities/station"
 
-import { useMapStations } from "@/hooks/useMapStations"
-import { useUserLocation } from "@/hooks/useUserLocation"
+import { useFavoriteLookupController } from "@/presentation/controllers/useFavoriteLookupController"
+import { useMapStationsController } from "@/presentation/controllers/useMapStationsController"
+import { useUserLocationController } from "@/presentation/controllers/useUserLocationController"
 
 import {
   Container,
@@ -26,7 +27,6 @@ import {
 
 import { Palette } from "@/theme"
 
-import { getFavorites } from "@/infrastructure/storage/favoritesStorage"
 
 type HomeNavigation = {
   setParams: (params: { stationSheetOpen: boolean }) => void
@@ -38,11 +38,13 @@ type HomePresenterScreenProps = {
 
 export const HomePresenterScreen = ({ favoriteStationId }: HomePresenterScreenProps) => {
   const router = useRouter()
-
   const insets = useSafeAreaInsets()
   const navigation = useNavigation<HomeNavigation>()
-  const { centerCoordinate, locateMe } = useUserLocation()
-  const { stations, addStations, handleRegionChange } = useMapStations()
+
+  const { centerCoordinate, locateMe } = useUserLocationController()
+  const { stations, addStations, handleRegionChange } = useMapStationsController()
+  const { getFavoriteById } = useFavoriteLookupController()
+
   const [selectedStation, setSelectedStation] = useState<Station | null>(null)
   const [sheetExpanded, setSheetExpanded] = useState(false)
   const [isSearchOpen, setIsSearchOpen] = useState(false)
@@ -73,13 +75,9 @@ export const HomePresenterScreen = ({ favoriteStationId }: HomePresenterScreenPr
 
     const openFavoriteStation = async () => {
       try {
-        const favorites = await getFavorites()
+        const station = await getFavoriteById(Number(favoriteStationId))
 
         if (!active) return
-
-        const station = favorites.find(
-          (item) => item.ID === Number(favoriteStationId)
-        )
 
         if (!station) {
           Alert.alert(
@@ -111,7 +109,7 @@ export const HomePresenterScreen = ({ favoriteStationId }: HomePresenterScreenPr
     return () => {
       active = false
     }
-  }, [addStations, favoriteStationId, router])
+  }, [addStations, favoriteStationId, getFavoriteById, router])
 
   const handleSearchClose = () => {
     Keyboard.dismiss()

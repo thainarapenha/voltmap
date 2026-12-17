@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react"
+import { useCallback } from "react"
 import { Alert, Pressable } from "react-native"
 
 import { Ionicons } from "@expo/vector-icons"
@@ -6,12 +6,7 @@ import { useFocusEffect, useRouter } from "expo-router"
 
 import { FavoriteStationCard } from "@/components/FavoriteStationCard"
 
-import type { Station } from "@/domain/entities/station"
-
-import {
-  getFavorites,
-  removeFavorite,
-} from "@/infrastructure/storage/favoritesStorage"
+import { useFavoritesController } from "@/presentation/controllers/useFavoritesController"
 
 import theme from "@/theme"
 
@@ -29,9 +24,13 @@ import {
 export const FavoritesPresenterScreen = () => {
   const router = useRouter()
 
-  const [favorites, setFavorites] = useState<Station[]>([])
-  const [loading, setLoading] = useState(true)
-  const [removingId, setRemovingId] = useState<number | null>(null)
+  const {
+    favorites,
+    loading,
+    removingId,
+    loadFavorites,
+    removeFavorite,
+  } = useFavoritesController()
 
   const handleSelectFavorite = (stationId: number) => {
     router.navigate({
@@ -43,25 +42,13 @@ export const FavoritesPresenterScreen = () => {
   }
 
   const handleRemoveFavorite = async (stationId: number) => {
-    if (removingId !== null) return
-
-    setRemovingId(stationId)
-
     try {
       await removeFavorite(stationId)
-
-      setFavorites((currentFavorites) =>
-        currentFavorites.filter(
-          (station) => station.ID !== stationId
-        )
-      )
     } catch {
       Alert.alert(
         "Erro",
         "Não foi possível remover essa estação dos favoritos."
       )
-    } finally {
-      setRemovingId(null)
     }
   }
 
@@ -69,15 +56,9 @@ export const FavoritesPresenterScreen = () => {
     useCallback(() => {
       let active = true
 
-      const loadFavorites = async () => {
-        setLoading(true)
-
+      const loadOnFocus = async () => {
         try {
-          const result = await getFavorites()
-
-          if (active) {
-            setFavorites(result)
-          }
+          if (active) await loadFavorites()
         } catch {
           if (active) {
             Alert.alert(
@@ -85,19 +66,15 @@ export const FavoritesPresenterScreen = () => {
               "Não foi possível carregar seus favoritos."
             )
           }
-        } finally {
-          if (active) {
-            setLoading(false)
-          }
         }
       }
 
-      loadFavorites()
+      loadOnFocus()
 
       return () => {
         active = false
       }
-    }, [])
+    }, [loadFavorites])
   )
 
   return (
@@ -116,7 +93,7 @@ export const FavoritesPresenterScreen = () => {
           />
         </Pressable>
 
-        <ScreenTitle>Favoritos</ScreenTitle>
+        <ScreenTitle>Estações salvas</ScreenTitle>
       </Header>
 
       {loading ? null : favorites.length === 0 ? (
