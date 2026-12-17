@@ -9,6 +9,7 @@ import { StationRemoteDataSource } from "@/infrastructure/data/remote/StationRem
 import { FavoriteRepositoryImpl } from "@/infrastructure/repositories/FavoriteRepository"
 import { StationRepositoryImpl } from "@/infrastructure/repositories/StationRepository"
 import { ExpoLocationService } from "@/infrastructure/services/ExpoLocationService"
+import { NetInfoConnectivityService } from "@/infrastructure/services/NetInfoConnectivityService"
 
 const stationRepository = new StationRepositoryImpl(
   new StationRemoteDataSource()
@@ -17,6 +18,7 @@ const favoriteRepository = new FavoriteRepositoryImpl(
   new FavoriteLocalDataSource()
 )
 const locationService = new ExpoLocationService()
+const connectivityService = new NetInfoConnectivityService()
 
 export const dependencies = {
   findStationsByBounds: new FindStationsByBounds(stationRepository),
@@ -26,4 +28,5 @@ export const dependencies = {
   isFavorite: new IsFavorite(favoriteRepository),
   locationService,
   getUserLocation: new GetUserLocation(locationService),
+  connectivityService,
 }

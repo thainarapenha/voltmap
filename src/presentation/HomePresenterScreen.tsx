@@ -4,12 +4,14 @@ import { Alert, Keyboard, StatusBar } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 
 import { StationBottomSheet } from "@/components/StationBottomSheet"
+import { ConnectionStatusBanner } from "@/components/ConnectionStatusBanner"
 import { VoltmapMap } from "@/components/VoltmapMap"
 import { Ionicons } from "@expo/vector-icons"
 
 import type { Station } from "@/domain/entities/station"
 
 import { useFavoriteLookupController } from "@/presentation/controllers/useFavoriteLookupController"
+import { useConnectivityController } from "@/presentation/controllers/useConnectivityController"
 import { useMapStationsController } from "@/presentation/controllers/useMapStationsController"
 import { useUserLocationController } from "@/presentation/controllers/useUserLocationController"
 
@@ -53,7 +55,13 @@ export const HomePresenterScreen = ({ favoriteStationId }: HomePresenterScreenPr
     openLocationSettings,
   } = useUserLocationController()
 
-  const { stations, addStations, handleRegionChange } = useMapStationsController()
+  const {
+    stations,
+    addStations,
+    handleRegionChange,
+    hasApiError,
+  } = useMapStationsController()
+  const connectivityState = useConnectivityController()
   const { getFavoriteById } = useFavoriteLookupController()
 
   const [selectedStation, setSelectedStation] = useState<Station | null>(null)
@@ -206,6 +214,11 @@ export const HomePresenterScreen = ({ favoriteStationId }: HomePresenterScreenPr
           onRegionChange={handleRegionChange}
         />
       </MapContainer>
+
+      <ConnectionStatusBanner
+        connectivityStatus={connectivityState.status}
+        hasApiError={hasApiError}
+      />
 
       {isSearchOpen ? (
         <SearchPanel style={{ top: insets.top + 66 }}>

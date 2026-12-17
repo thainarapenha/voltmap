@@ -15,6 +15,7 @@ export const useMapStationsController = () => {
   const lastRequestedBounds = useRef<string | null>(null)
   const scheduledBounds = useRef<string | null>(null)
   const [stations, setStations] = useState<Station[]>([])
+  const [hasApiError, setHasApiError] = useState(false)
 
   const handleRegionChange = useCallback((bounds: MapBounds) => {
     const north = Number(bounds.north.toFixed(4))
@@ -57,9 +58,14 @@ export const useMapStationsController = () => {
         setStations((currentStations) =>
           mergeStations(currentStations, result)
         )
+        setHasApiError(false)
         lastRequestedBounds.current = boundsKey
       } catch (error) {
-        if (!controller.signal.aborted) {
+        if (
+          !controller.signal.aborted &&
+          currentRequestId === requestId.current
+        ) {
+          setHasApiError(true)
           console.error("Failed to load charging stations:", error)
         }
       } finally {
@@ -84,5 +90,5 @@ export const useMapStationsController = () => {
     }
   }, [])
 
-  return { stations, addStations, handleRegionChange }
+  return { stations, addStations, handleRegionChange, hasApiError }
 }
